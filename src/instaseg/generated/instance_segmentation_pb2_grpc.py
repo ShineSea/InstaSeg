@@ -26,8 +26,7 @@ if _version_not_supported:
 
 
 class InstanceSegmentationStub:
-    """Return the instance at the prompted pixel, not every object of its class.
-    """
+    """Missing associated documentation comment in .proto file."""
 
     def __init__(self, channel):
         """Constructor.
@@ -40,14 +39,26 @@ class InstanceSegmentationStub:
                 request_serializer=instance__segmentation__pb2.SegmentRequest.SerializeToString,
                 response_deserializer=instance__segmentation__pb2.SegmentResponse.FromString,
                 _registered_method=True)
+        self.SegmentBox = channel.unary_unary(
+                '/pointatlas.segmentation.v1.InstanceSegmentation/SegmentBox',
+                request_serializer=instance__segmentation__pb2.SegmentBoxRequest.SerializeToString,
+                response_deserializer=instance__segmentation__pb2.SegmentResponse.FromString,
+                _registered_method=True)
 
 
 class InstanceSegmentationServicer:
-    """Return the instance at the prompted pixel, not every object of its class.
-    """
+    """Missing associated documentation comment in .proto file."""
 
     def Segment(self, request, context):
-        """Missing associated documentation comment in .proto file."""
+        """Return the instance at the prompted pixel.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def SegmentBox(self, request, context):
+        """Return an instance selected using the prompted rectangle.
+        """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
@@ -60,6 +71,11 @@ def add_InstanceSegmentationServicer_to_server(servicer, server):
                     request_deserializer=instance__segmentation__pb2.SegmentRequest.FromString,
                     response_serializer=instance__segmentation__pb2.SegmentResponse.SerializeToString,
             ),
+            'SegmentBox': grpc.unary_unary_rpc_method_handler(
+                    servicer.SegmentBox,
+                    request_deserializer=instance__segmentation__pb2.SegmentBoxRequest.FromString,
+                    response_serializer=instance__segmentation__pb2.SegmentResponse.SerializeToString,
+            ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
             'pointatlas.segmentation.v1.InstanceSegmentation', rpc_method_handlers)
@@ -69,8 +85,7 @@ def add_InstanceSegmentationServicer_to_server(servicer, server):
 
  # This class is part of an EXPERIMENTAL API.
 class InstanceSegmentation:
-    """Return the instance at the prompted pixel, not every object of its class.
-    """
+    """Missing associated documentation comment in .proto file."""
 
     @staticmethod
     def Segment(request,
@@ -88,6 +103,33 @@ class InstanceSegmentation:
             target,
             '/pointatlas.segmentation.v1.InstanceSegmentation/Segment',
             instance__segmentation__pb2.SegmentRequest.SerializeToString,
+            instance__segmentation__pb2.SegmentResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def SegmentBox(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/pointatlas.segmentation.v1.InstanceSegmentation/SegmentBox',
+            instance__segmentation__pb2.SegmentBoxRequest.SerializeToString,
             instance__segmentation__pb2.SegmentResponse.FromString,
             options,
             channel_credentials,

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from typing import Protocol
 
 import grpc
@@ -15,6 +16,10 @@ LOGGER = logging.getLogger(__name__)
 class Segmenter(Protocol):
     def segment(self, image: np.ndarray, x: int, y: int) -> np.ndarray: ...
 
+    def segment_box(
+        self, image: np.ndarray, box: tuple[float, float, float, float]
+    ) -> np.ndarray: ...
+
 
 class InstanceSegmentationService(pb2_grpc.InstanceSegmentationServicer):
     def __init__(self, segmenter: Segmenter, max_image_pixels: int) -> None:
@@ -24,7 +29,39 @@ class InstanceSegmentationService(pb2_grpc.InstanceSegmentationServicer):
     def Segment(
         self, request: pb2.SegmentRequest, context: grpc.ServicerContext
     ) -> pb2.SegmentResponse:
-        width, height = int(request.width), int(request.height)
+        image = self._decode_image(request, context)
+        height, width = image.shape[:2]
+        x, y = request.x, request.y
+        if x >= width or y >= height:
+            context.abort(
+                grpc.StatusCode.INVALID_ARGUMENT,
+                f"point ({x}, {y}) is outside {width}x{height} image",
+            )
+        return self._predict(image, context, lambda: self._segmenter.segment(image, x, y))
+
+    def SegmentBox(
+        self, request: pb2.SegmentBoxRequest, context: grpc.ServicerContext
+    ) -> pb2.SegmentResponse:
+        image = self._decode_image(request, context)
+        height, width = image.shape[:2]
+        x, y = request.box_x, request.box_y
+        if request.box_width == 0 or request.box_height == 0:
+            context.abort(
+                grpc.StatusCode.INVALID_ARGUMENT, "box_width and box_height must be positive"
+            )
+        right, bottom = x + request.box_width, y + request.box_height
+        if right > width or bottom > height:
+            context.abort(
+                grpc.StatusCode.INVALID_ARGUMENT,
+                f"box ({x}, {y}, {right}, {bottom}) is outside {width}x{height} image",
+            )
+        box = (x, y, right, bottom)
+        return self._predict(image, context, lambda: self._segmenter.segment_box(image, box))
+
+    def _decode_image(
+        self, request: pb2.SegmentRequest | pb2.SegmentBoxRequest, context: grpc.ServicerContext
+    ) -> np.ndarray:
+        width, height = request.width, request.height
         if width == 0 or height == 0:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "width and height must be non-zero")
         pixels = width * height
@@ -39,21 +76,21 @@ class InstanceSegmentationService(pb2_grpc.InstanceSegmentationServicer):
                 grpc.StatusCode.INVALID_ARGUMENT,
                 f"rgb8 has {len(request.rgb8)} bytes; expected {expected_bytes}",
             )
-        if request.x >= width or request.y >= height:
-            context.abort(
-                grpc.StatusCode.INVALID_ARGUMENT,
-                f"point ({request.x}, {request.y}) is outside {width}x{height} image",
-            )
+        return np.frombuffer(request.rgb8, dtype=np.uint8).reshape(height, width, 3)
 
-        image = np.frombuffer(request.rgb8, dtype=np.uint8).reshape(height, width, 3)
+    def _predict(
+        self,
+        image: np.ndarray,
+        context: grpc.ServicerContext,
+        predict: Callable[[], np.ndarray],
+    ) -> pb2.SegmentResponse:
         try:
-            mask = self._segmenter.segment(image, int(request.x), int(request.y))
+            mask = np.asarray(predict(), dtype=np.bool_)
         except Exception as exc:
             LOGGER.exception("SAM 2 inference failed")
             context.abort(grpc.StatusCode.INTERNAL, f"segmentation failed: {exc}")
 
-        mask = np.asarray(mask)
-        if mask.shape != (height, width):
+        if mask.shape != image.shape[:2]:
             LOGGER.error("Invalid model mask shape: %s", mask.shape)
             context.abort(grpc.StatusCode.INTERNAL, "model returned an invalid mask shape")
         return pb2.SegmentResponse(mask=np.ascontiguousarray(mask, dtype=np.uint8).tobytes())

@@ -72,7 +72,10 @@ class Sam21Segmenter:
                 multimask_output=True,
             )
 
-        best = int(np.argmax(np.asarray(scores)))
+        scores = np.asarray(scores)
+        if scores.size == 0:
+            return np.zeros(image.shape[:2], dtype=np.bool_)
+        best = int(np.argmax(scores))
         mask = np.asarray(masks[best], dtype=np.bool_)
         if mask.shape != image.shape[:2]:
             raise RuntimeError(

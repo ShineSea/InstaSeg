@@ -1,12 +1,10 @@
 # InstaSeg HTTP / gRPC service
 
 一个使用 **SAM 2.1** 的 Python gRPC 单图实例分割服务。它直接使用仓库根目录的
-`instance_segmentation.proto`：客户端发送 RGB8 原始像素和一个正向提示点，服务返回该点对应
-实例的逐像素二值掩码。
+`instance_segmentation.proto`。客户端发送 RGB8 原始像素和一个点或矩形框，服务返回所选实例的逐像素二值掩码。
 
 另外提供独立的 HTTP 服务和内置网页，支持上传图片、选点或画框分割，在网页中查看与下载结果。
-HTTP 服务复用服务端配置的 SAM 2.1 模型，网页和请求均不提供模型选择。原有 proto、gRPC
-启动命令与接口约定保持不变。
+HTTP 服务复用服务端配置的 SAM 2.1 模型，网页和请求均不提供模型选择。
 
 ## 目录
 
@@ -106,8 +104,10 @@ curl http://localhost:8000/api/segment -F "image=@sample.jpg" -F "mode=box" -F "
 
 - `rgb8` 必须是无行填充的、从左上角开始逐行排列的 RGB 字节，长度严格为
   `width * height * 3`。
-- `(x, y)` 是实例内部的正向提示点，坐标必须位于图像内。
-- `mask` 长度严格为 `width * height`，每字节只能是 `0` 或 `1`。
+- `Segment` 接收图像内的正向提示点 `(x, y)`，整数坐标对应像素中心。
+- `SegmentBox` 接收左上角像素 `(box_x, box_y)` 和正整数宽高 `(box_width, box_height)`。
+  右、下边界不包含在框内，可以等于图像宽、高。
+- `mask` 与输入图像逐像素对齐，长度为 `width * height`，每字节为 `0` 或 `1`。未找到实例时返回全零掩码。
 - SAM 返回多个候选时，服务选择模型置信分数最高的候选。
 - 推理器会缓存当前图像状态，因此请求通过进程内锁串行进入模型；gRPC 校验仍可并发执行。
   如需更高吞吐，建议每张 GPU 启动一个服务进程并在其前面做负载均衡。

@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1binstance_segmentation.proto\x12\x1apointatlas.segmentation.v1\"S\n\x0eSegmentRequest\x12\r\n\x05width\x18\x01 \x01(\r\x12\x0e\n\x06height\x18\x02 \x01(\r\x12\x0c\n\x04rgb8\x18\x03 \x01(\x0c\x12\t\n\x01x\x18\x04 \x01(\r\x12\t\n\x01y\x18\x05 \x01(\r\"\x1f\n\x0fSegmentResponse\x12\x0c\n\x04mask\x18\x01 \x01(\x0c\x32z\n\x14InstanceSegmentation\x12\x62\n\x07Segment\x12*.pointatlas.segmentation.v1.SegmentRequest\x1a+.pointatlas.segmentation.v1.SegmentResponseb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1binstance_segmentation.proto\x12\x1apointatlas.segmentation.v1\"S\n\x0eSegmentRequest\x12\r\n\x05width\x18\x01 \x01(\r\x12\x0e\n\x06height\x18\x02 \x01(\r\x12\x0c\n\x04rgb8\x18\x03 \x01(\x0c\x12\t\n\x01x\x18\x04 \x01(\r\x12\t\n\x01y\x18\x05 \x01(\r\"\x85\x01\n\x11SegmentBoxRequest\x12\r\n\x05width\x18\x01 \x01(\r\x12\x0e\n\x06height\x18\x02 \x01(\r\x12\x0c\n\x04rgb8\x18\x03 \x01(\x0c\x12\r\n\x05\x62ox_x\x18\x04 \x01(\r\x12\r\n\x05\x62ox_y\x18\x05 \x01(\r\x12\x11\n\tbox_width\x18\x06 \x01(\r\x12\x12\n\nbox_height\x18\x07 \x01(\r\"\x1f\n\x0fSegmentResponse\x12\x0c\n\x04mask\x18\x01 \x01(\x0c\x32\xe4\x01\n\x14InstanceSegmentation\x12\x62\n\x07Segment\x12*.pointatlas.segmentation.v1.SegmentRequest\x1a+.pointatlas.segmentation.v1.SegmentResponse\x12h\n\nSegmentBox\x12-.pointatlas.segmentation.v1.SegmentBoxRequest\x1a+.pointatlas.segmentation.v1.SegmentResponseb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -33,8 +33,10 @@ if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
   _globals['_SEGMENTREQUEST']._serialized_start=59
   _globals['_SEGMENTREQUEST']._serialized_end=142
-  _globals['_SEGMENTRESPONSE']._serialized_start=144
-  _globals['_SEGMENTRESPONSE']._serialized_end=175
-  _globals['_INSTANCESEGMENTATION']._serialized_start=177
-  _globals['_INSTANCESEGMENTATION']._serialized_end=299
+  _globals['_SEGMENTBOXREQUEST']._serialized_start=145
+  _globals['_SEGMENTBOXREQUEST']._serialized_end=278
+  _globals['_SEGMENTRESPONSE']._serialized_start=280
+  _globals['_SEGMENTRESPONSE']._serialized_end=311
+  _globals['_INSTANCESEGMENTATION']._serialized_start=314
+  _globals['_INSTANCESEGMENTATION']._serialized_end=542
 # @@protoc_insertion_point(module_scope)

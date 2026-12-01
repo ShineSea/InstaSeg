@@ -2,9 +2,11 @@ syntax = "proto3";
 
 package pointatlas.segmentation.v1;
 
-// Return the instance at the prompted pixel, not every object of its class.
 service InstanceSegmentation {
+  // Return the instance at the prompted pixel.
   rpc Segment(SegmentRequest) returns (SegmentResponse);
+  // Return an instance selected using the prompted rectangle.
+  rpc SegmentBox(SegmentBoxRequest) returns (SegmentResponse);
 }
 
 message SegmentRequest {
@@ -15,6 +17,18 @@ message SegmentRequest {
   // Pixel coordinates, origin top-left; integer (x,y) denotes pixel center.
   uint32 x = 4;
   uint32 y = 5;
+}
+
+message SegmentBoxRequest {
+  uint32 width = 1;
+  uint32 height = 2;
+  // Same RGB8 layout as SegmentRequest.
+  bytes rgb8 = 3;
+  // Top-left pixel and positive extents. Right and bottom edges are exclusive.
+  uint32 box_x = 4;
+  uint32 box_y = 5;
+  uint32 box_width = 6;
+  uint32 box_height = 7;
 }
 
 message SegmentResponse {

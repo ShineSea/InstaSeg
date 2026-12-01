@@ -17,6 +17,12 @@ class FakeSegmenter:
         mask[y, x] = True
         return mask
 
+    def segment_box(self, image: np.ndarray, box: tuple[int, int, int, int]) -> np.ndarray:
+        x, y, right, bottom = box
+        mask = np.zeros(image.shape[:2], dtype=np.uint8)
+        mask[y:bottom, x:right] = image[y:bottom, x:right, 0]
+        return mask
+
 
 @pytest.fixture
 def stub():
@@ -41,6 +47,23 @@ def test_segment_returns_flat_binary_mask(stub) -> None:
     assert response.mask == bytes([0, 0, 0, 0, 1, 0])
 
 
+@pytest.mark.parametrize("red", [0, 255])
+def test_segment_box_returns_full_image_binary_mask(stub, red: int) -> None:
+    response = stub.SegmentBox(
+        pb2.SegmentBoxRequest(
+            width=4,
+            height=3,
+            rgb8=bytes([red, 40, 80]) * 12,
+            box_x=2,
+            box_y=1,
+            box_width=2,
+            box_height=2,
+        )
+    )
+    pixel = int(red != 0)
+    assert response.mask == bytes([0, 0, 0, 0, 0, 0, pixel, pixel, 0, 0, pixel, pixel])
+
+
 @pytest.mark.parametrize(
     ("segment_request", "detail"),
     [
@@ -52,5 +75,33 @@ def test_segment_returns_flat_binary_mask(stub) -> None:
 def test_invalid_requests_return_invalid_argument(stub, segment_request, detail: str) -> None:
     with pytest.raises(grpc.RpcError) as error:
         stub.Segment(segment_request)
+    assert error.value.code() == grpc.StatusCode.INVALID_ARGUMENT
+    assert detail in error.value.details()
+
+
+@pytest.mark.parametrize(
+    ("box", "detail"),
+    [
+        ((0, 0, 0, 1), "positive"),
+        ((0, 0, 1, 0), "positive"),
+        ((4, 0, 1, 1), "outside"),
+        ((0, 2, 1, 2), "outside"),
+        ((2, 1, 2**32 - 1, 1), "outside"),
+    ],
+)
+def test_segment_box_rejects_invalid_bounds(stub, box, detail: str) -> None:
+    x, y, width, height = box
+    with pytest.raises(grpc.RpcError) as error:
+        stub.SegmentBox(
+            pb2.SegmentBoxRequest(
+                width=4,
+                height=3,
+                rgb8=bytes(36),
+                box_x=x,
+                box_y=y,
+                box_width=width,
+                box_height=height,
+            )
+        )
     assert error.value.code() == grpc.StatusCode.INVALID_ARGUMENT
     assert detail in error.value.details()
